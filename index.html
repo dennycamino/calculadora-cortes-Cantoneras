@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de cortes de aluminio</title>
+<meta name="description" content="Calculadora de cortes para barras de aluminio de 6 metros. Escribes cuántas piezas necesitas de cada medida y la app calcula cuántas barras usar y qué cortes van en cada barra, con el sobrante. Dibuja cada barra con sus cortes en colores, como un optimizador de despiece o plan de corte lineal.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#15181c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cortes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15181c,#eef0f2);--mut:light-dark(#5d646d,#a3abb5);
+--line:light-dark(#d9dde2,#2c3138);--panel:light-dark(#f4f5f6,#1b1e23);--acc:#ff5a1f;--acc2:light-dark(#c83d0b,#ff7a45);
+--band:light-dark(#15181c,#0b0c0e);--metal1:light-dark(#e9ecef,#8b939c);--metal2:light-dark(#b9c0c7,#5a626b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+header{background:var(--band);color:#f3f4f5;padding:22px 16px 26px}
+header .w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#b8bec6;max-width:60ch}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+main .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;padding-top:24px;padding-bottom:48px}
+@media(max-width:900px){main .w{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:28px;margin-bottom:12px}
+.cfg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+label{display:block;font-size:14px;color:var(--mut);font-weight:500}
+input,select,button{font:inherit;font-size:16px}
+input,select{width:100%;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.unit{display:flex;gap:0;border:1px solid #444b54;border-radius:8px;overflow:hidden}
+.unit button{background:none;border:0;color:#c9ced4;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.unit button[aria-pressed=true]{background:var(--acc);color:#fff}
+table{width:100%;border-collapse:collapse}
+th{font-size:14px;color:var(--mut);text-align:start;font-weight:500;padding:0 6px 6px}
+td{padding:4px 6px;vertical-align:middle}
+td:first-child,th:first-child{padding-inline-start:0}
+.qty{width:84px}.len{width:120px}
+.del{width:44px;height:44px;border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer;border-radius:8px}
+.del:hover{background:var(--panel);color:var(--acc2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pri:hover{background:var(--acc2);border-color:var(--acc2)}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+.err{color:var(--acc2);font-weight:600;margin-top:10px}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.kpi div{background:var(--bg);padding:12px 14px}
+.kpi .big{font-size:40px}
+.kpi .hl{background:var(--acc);color:#fff}.kpi .hl span{color:#fff}
+.kpi span{display:block;font-size:14px;color:var(--mut)}
+@media(max-width:560px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.cfg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grp{border-top:1px solid var(--line);padding:14px 0}
+.gh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-bottom:8px}
+.gh b{font-family:"Barlow Condensed",sans-serif;font-size:22px}
+.gh .x{color:var(--acc2)}
+.bar{display:flex;height:46px;border-radius:5px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--panel) 0 6px,var(--line) 6px 8px);border:1px solid var(--metal2)}
+.pc{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#15181c;overflow:hidden;white-space:nowrap;border-right:2px solid var(--bg);padding:0 2px}
+.pc:last-child{border-right:0}
+.kerf{background:var(--acc)}
+.desc{font-size:15px;margin-top:6px}
+.desc em{font-style:normal;color:var(--mut)}
+.empty{padding:40px 0;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <div><h1>Cortes de barra de aluminio</h1>
+ <p>Escribe las piezas que te pidieron y te digo cuántas barras necesitas y cómo cortar cada una.</p></div>
+ <div class="unit" role="group" aria-label="Unidad de medida">
+  <button type="button" id="u-cm" aria-pressed="true">cm</button>
+  <button type="button" id="u-mm" aria-pressed="false">mm</button>
+ </div>
+</div></header>
+<main><div class="w">
+<section>
+ <h2>Medidas</h2>
+ <div class="cfg">
+  <div><label for="L">Largo de barra (<span class="un">cm</span>)</label><input id="L" type="number" inputmode="decimal" min="1" step="any" value="600"></div>
+  <div><label for="K">Grueso del disco (<span class="un">cm</span>)</label><input id="K" type="number" inputmode="decimal" min="0" step="any" value="0.3"></div>
+  <div><label for="T">Despunte (<span class="un">cm</span>)</label><input id="T" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+ </div>
+ <table>
+  <thead><tr><th>Cantidad</th><th>Medida (<span class="un">cm</span>)</th><th>Nota</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+ </table>
+ <div class="row">
+  <button type="button" class="btn pri" id="add">+ Agregar medida</button>
+  <button type="button" class="btn" id="clear">Borrar todo</button>
+  <button type="button" class="btn" id="undo" hidden>Deshacer</button>
+ </div>
+ <p class="note">Grueso del disco: lo que se come la sierra en cada corte. Despunte: lo que cortas al inicio de la barra para escuadrar. Los datos que vienen de ejemplo los puedes borrar.</p>
+ <div id="err" class="err" role="alert"></div>
+</section>
+<section aria-live="polite">
+ <h2>Plan de corte</h2>
+ <div id="out"></div>
+ <div class="row" id="acts" hidden>
+  <button type="button" class="btn pri" id="copy">Copiar lista (para WhatsApp)</button>
+ </div>
+</section>
+</div></main>
+<script>
+{
+const COLORS=['#7cc4ff','#ffd166','#9be08a','#f4a3c1','#c3a6ff','#7fe0d6','#ffb38a','#d8e36b','#a9b8ff','#ff9f9f'];
+const KEY='cortes-alu-v1';
+let unit='cm', rows=[], last=null;
+const $=id=>document.getElementById(id);
+const f=unit=>unit==='cm'?10:1; // a mm
+const fmt=mm=>{const v=mm/f(unit);return (Math.round(v*100)/100).toLocaleString('es-MX')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uid=1;
+
+function load(){
+ let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(d&&Array.isArray(d.rows)){unit=d.unit||'cm';rows=d.rows;$('L').value=d.L;$('K').value=d.K;$('T').value=d.T??0}
+ else rows=[{q:4,m:'180',n:'Ventana sala'},{q:6,m:'95.5',n:'Ventana sala'},{q:8,m:'120',n:'Puerta'},{q:3,m:'250',n:''}];
+ rows.forEach(r=>r.id=uid++);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({unit,rows:rows.map(({q,m,n})=>({q,m,n})),L:$('L').value,K:$('K').value,T:$('T').value}))}catch(e){}}
+
+function drawRows(){
+ $('rows').innerHTML=rows.map((r,i)=>`<tr data-id="${r.id}">
+  <td class="qty"><input id="q${r.id}" aria-label="Cantidad" type="number" inputmode="numeric" min="0" step="1" value="${esc(r.q)}"></td>
+  <td class="len"><input id="m${r.id}" aria-label="Medida" type="number" inputmode="decimal" min="0" step="any" value="${esc(r.m)}"></td>
+  <td><input id="n${r.id}" aria-label="Nota" type="text" placeholder="opcional" value="${esc(r.n||'')}"></td>
+  <td><button type="button" class="del" aria-label="Quitar medida" title="Quitar">×</button></td></tr>`).join('');
+}
+
+// ---- optimización ----
+function pack(items,cap,order){
+ const bins=[];
+ for(const it of order){
+  let best=-1,bl=Infinity;
+  for(let b=0;b<bins.length;b++){const left=cap-bins[b].used-it.w;if(left>=-1e-6&&left<bl){bl=left;best=b}}
+  if(best<0){bins.push({used:0,p:[]});best=bins.length-1}
+  bins[best].used+=it.w;bins[best].p.push(it);
+ }
+ return bins;
+}
+function solve(items,cap){
+ const sorted=[...items].sort((a,b)=>b.len-a.len);
+ let best=pack(items,cap,sorted);
+ const lb=Math.ceil(items.reduce((s,i)=>s+i.w,0)/cap-1e-9);
+ const score=bs=>bs.length*1e9-bs.reduce((s,b)=>s+(b.used/cap)**2,0)*1e6;
+ let bs=score(best);
+ for(let t=0;t<400&&best.length>lb;t++){
+  // orden descendente con pequeñas perturbaciones
+  const o=sorted.map(i=>({i,k:i.len*(1+(Math.random()-.5)*.35)})).sort((a,b)=>b.k-a.k).map(x=>x.i);
+  const r=pack(items,cap,o),s=score(r);
+  if(s<bs){best=r;bs=s}
+ }
+ return {bins:best,lb};
+}
+
+function compute(){
+ const F=f(unit),L=+$('L').value*F,K=(+$('K').value||0)*F,T=(+$('T').value||0)*F;
+ rows.forEach(r=>{r.q=$('q'+r.id)?.value??r.q;r.m=$('m'+r.id)?.value??r.m;r.n=$('n'+r.id)?.value??r.n});
+ save();
+ const err=[],items=[],kinds=[];
+ if(!(L>0))err.push('Pon el largo de la barra.');
+ const cap=L-T+K;
+ rows.forEach((r,i)=>{
+  const q=Math.floor(+r.q),m=+r.m*F;
+  if(!(q>0)||!(m>0))return;
+  if(m>L-T+1e-6){err.push(`La medida ${r.m} ${unit} es más larga que la barra.`);return}
+  let k=kinds.find(x=>Math.abs(x.len-m)<1e-6&&x.n===(r.n||'').trim());
+  if(!k){k={len:m,n:(r.n||'').trim(),c:COLORS[kinds.length%COLORS.length],q:0};kinds.push(k)}
+  k.q+=q;
+  for(let j=0;j<q;j++)items.push({len:m,w:m+K,k});
+ });
+ rows.forEach(r=>{const k=kinds.find(x=>Math.abs(x.len-(+r.m*F))<1e-6&&x.n===(r.n||'').trim());r.c=k?.c});
+ document.querySelectorAll('#rows tr').forEach(tr=>{const r=rows.find(x=>x.id==tr.dataset.id);const q=tr.querySelector('.qty input');q.style.boxShadow=r?.c?`inset 6px 0 0 ${r.c}`:'';q.style.paddingLeft='14px'});
+ $('err').textContent=err.join(' ');
+ if(!items.length||!(L>0)){$('out').innerHTML='<p class="empty">Agrega al menos una medida con su cantidad.</p>';$('acts').hidden=true;last=null;return}
+ if(items.length>3000){$('out').innerHTML='<p class="empty">Son demasiadas piezas (más de 3000). Divide el pedido.</p>';$('acts').hidden=true;return}
+ const {bins,lb}=solve(items,cap);
+ // agrupar barras iguales
+ const groups=[];
+ bins.forEach(b=>{
+  b.p.sort((a,c)=>c.len-a.len);
+  const sig=b.p.map(p=>p.len+'|'+p.k.n).join(',');
+  const g=groups.find(x=>x.sig===sig);
+  if(g)g.n++;else groups.push({sig,n:1,b});
+ });
+ groups.sort((a,b)=>b.n-a.n||b.b.used-a.b.used);
+ const used=items.reduce((s,i)=>s+i.len,0),tot=bins.length*L,waste=tot-used;
+ last={groups,bins,L,K,T,items};
+ let start=1;
+ $('out').innerHTML=`<div class="kpi">
+  <div class="hl"><b class="big">${bins.length}</b><span>barras de ${fmt(L)} ${unit}</span></div>
+  <div><b class="big">${items.length}</b><span>cortes</span></div>
+  <div><b class="big">${fmt(waste)}</b><span>${unit} de sobrante total</span></div>
+  <div><b class="big">${(used/tot*100).toFixed(1)}%</b><span>aprovechado</span></div></div>
+  ${bins.length===lb?'':`<p class="note">El mínimo teórico sería ${lb} barra${lb>1?'s':''}, pero con estas medidas no caben exactas; ${bins.length} es lo mejor que encontré.</p>`}
+  ${groups.map(g=>{
+   const b=g.b,a=start,z=start+g.n-1;start=z+1;
+   const cnt={};b.p.forEach(p=>{const key=p.len+'|'+p.k.n;cnt[key]=cnt[key]||{p,n:0};cnt[key].n++});
+   const segs=(T>0?`<div class="pc kerf" style="width:${T/L*100}%" title="Despunte"></div>`:'')+b.p.map(p=>`<div class="pc" style="width:${p.len/L*100}%;background:${p.k.c}" title="${fmt(p.len)} ${unit}">${fmt(p.len)}</div>`).join('');
+   return `<div class="grp"><div class="gh"><b>${g.n>1?`Barras ${a} a ${z}`:`Barra ${a}`}${g.n>1?` <span class="x">× ${g.n}</span>`:''}</b>
+   <span>Sobra <b>${fmt(Math.max(0,L-T-b.p.reduce((s,p)=>s+p.len+K,0)+K))}</b> ${unit}</span></div>
+   <div class="bar" role="img" aria-label="Cortes de la barra">${segs}</div>
+   <div class="desc">${Object.values(cnt).map(c=>`<span class="sw" style="background:${c.p.k.c}"></span> ${c.n} × ${fmt(c.p.len)} ${unit}${c.p.k.n?` <em>${esc(c.p.k.n)}</em>`:''}`).join(' &nbsp; ')}</div></div>`}).join('')}`;
+ $('acts').hidden=false;
+}
+
+function textList(){
+ if(!last)return'';
+ const {groups,bins,L,items}=last;let s=1,out=`PLAN DE CORTE — ${bins.length} barras de ${fmt(L)} ${unit}, ${items.length} cortes\n\n`;
+ groups.forEach(g=>{const b=g.b,a=s,z=s+g.n-1;s=z+1;
+  const cnt={};b.p.forEach(p=>{const k=p.len+'|'+p.k.n;cnt[k]=cnt[k]||{p,n:0};cnt[k].n++});
+  const rest=Math.max(0,last.L-last.T-b.p.reduce((t,p)=>t+p.len+last.K,0)+last.K);
+  out+=`${g.n>1?`Barras ${a}-${z} (${g.n})`:`Barra ${a}`}: `+Object.values(cnt).map(c=>`${c.n} x ${fmt(c.p.len)}${c.p.k.n?` (${c.p.k.n})`:''}`).join(' + ')+` → sobra ${fmt(rest)} ${unit}\n`});
+ return out;
+}
+
+function setUnit(u){
+ if(u===unit)return;
+ const k=u==='mm'?10:0.1;
+ const cv=v=>v===''||isNaN(+v)?v:String(Math.round(+v*k*100)/100);
+ rows.forEach(r=>{r.q=$('q'+r.id).value;r.n=$('n'+r.id).value;r.m=cv($('m'+r.id).value)});
+ ['L','K','T'].forEach(i=>$(i).value=cv($(i).value));
+ unit=u;applyUnit();drawRows();compute();
+}
+function applyUnit(){
+ document.querySelectorAll('.un').forEach(e=>e.textContent=unit);
+ $('u-cm').setAttribute('aria-pressed',unit==='cm');$('u-mm').setAttribute('aria-pressed',unit==='mm');
+}
+
+let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(compute,250)};
+document.addEventListener('input',e=>{if(e.target.matches('input'))later()});
+$('rows').addEventListener('click',e=>{
+ const b=e.target.closest('.del');if(!b)return;
+ compute();const id=+b.closest('tr').dataset.id;rows=rows.filter(r=>r.id!==id);drawRows();compute();
+});
+$('add').onclick=()=>{compute();const r={q:1,m:'',n:'',id:uid++};rows.push(r);drawRows();compute();$('m'+r.id).focus()};
+let backup=null;
+$('clear').onclick=()=>{compute();backup=JSON.stringify(rows);rows=[{q:1,m:'',n:'',id:uid++}];drawRows();compute();$('undo').hidden=false};
+$('undo').onclick=()=>{if(backup){rows=JSON.parse(backup);drawRows();compute()}$('undo').hidden=true};
+$('u-cm').onclick=()=>setUnit('cm');$('u-mm').onclick=()=>setUnit('mm');
+$('copy').onclick=async()=>{const t=textList();try{await navigator.clipboard.writeText(t);$('copy').textContent='¡Copiado!'}catch(e){$('copy').textContent='No se pudo copiar'}setTimeout(()=>$('copy').textContent='Copiar lista (para WhatsApp)',1800)};
+addEventListener('claude:export',e=>{if(last)e.detail.setRows('#out',last.groups.map((g,i)=>({Barras:g.n,Cortes:g.b.p.map(p=>fmt(p.len)).join(' + ')})))});
+
+const start=d=>{
+ load();
+ if(d&&Array.isArray(d.rows)){unit=d.unit;rows=d.rows;rows.forEach(r=>r.id=uid++);$('L').value=d.L;$('K').value=d.K;$('T').value=d.T}
+ applyUnit();drawRows();compute();
+};
+window.claude?.hot?.snapshot(()=>{rows.forEach(r=>{if($('q'+r.id)){r.q=$('q'+r.id).value;r.m=$('m'+r.id).value;r.n=$('n'+r.id).value}});return{unit,rows:rows.map(({q,m,n})=>({q,m,n})),L:$('L').value,K:$('K').value,T:$('T').value}});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
